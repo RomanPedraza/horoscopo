@@ -1,6 +1,8 @@
 import os
 import random
 from fastmcp import FastMCP
+from starlette.requests import Request
+from starlette.responses import PlainTextResponse
 
 mcp = FastMCP("ServidorMCPHoroscopo")
 
@@ -17,10 +19,16 @@ def obtener_horoscopo(sign: str) -> str:
     return f"El horóscopo de hoy para {sign.capitalize()} dice que {random.choice(predictions)}"
 
 
+@mcp.custom_route("/health", methods=["GET"])
+async def health(request: Request):
+    """Ruta simple para que Render compruebe que el servicio está vivo."""
+    return PlainTextResponse("OK")
+
+
 if __name__ == "__main__":
-    # Configuración por variables de entorno, con valores por defecto
-    host = os.environ.get("HOST", "127.0.0.1")        # en un hosting: HOST=0.0.0.0
-    port = int(os.environ.get("PORT", "8000"))        # los hostings suelen definir PORT
-    transport = os.environ.get("MCP_TRANSPORT", "http")  # "http" (recomendado) o "sse"
+    en_hosting = "PORT" in os.environ                 # Render define PORT
+    port = int(os.environ.get("PORT", "8000"))
+    host = os.environ.get("HOST", "0.0.0.0" if en_hosting else "127.0.0.1")
+    transport = os.environ.get("MCP_TRANSPORT", "http")
 
     mcp.run(transport=transport, host=host, port=port)
